@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolia - Portfolio Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        accent: {
+                            purple: '#8b5cf6',
+                            pink: '#ec4899',
+                            cyan: '#06b6d4',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'gradient': 'gradient 8s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        gradient: {
+                            '0%, 100%': { backgroundPosition: '0% 50%' },
+                            '50%': { backgroundPosition: '100% 50%' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .dark .glass {
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .dark .gradient-text {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.2);
+        }
+        .section-fade {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+        .section-fade.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .builder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        @media (max-width: 768px) {
+            .builder-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .skill-bar {
+            transition: width 1.5s ease-out;
+        }
+        .project-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .project-card .overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+            display: flex;
+            align-items: flex-end;
+            padding: 1.5rem;
+        }
+        .project-card:hover .overlay {
+            opacity: 1;
+        }
+        .timeline-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, #3b82f6, #8b5cf6);
+        }
+        @media (max-width: 768px) {
+            .timeline-line {
+                left: 20px;
+            }
+        }
+        .custom-cursor {
+            cursor: none;
+        }
+        .cursor-dot {
+            width: 20px;
+            height: 20px;
+            background: rgba(59, 130, 246, 0.5);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.1s;
+            mix-blend-mode: difference;
+        }
+        .page-transition {
+            animation: slideUp 0.4s ease-out;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300 custom-cursor">
+    <div class="cursor-dot hidden md:block" id="cursor"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2 cursor-pointer" onclick="router.navigate('home')">
+                    <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i data-lucide="layers" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <span class="text-xl font-bold font-serif tracking-tight">Portfolia</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <button onclick="router.navigate('home')" class="nav-link text-sm font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors" data-page="home">Builder</button>
+                    <button onclick="router.navigate('templates')" class="nav-link text-sm font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors" data-page="templates">Templates</button>
+                    <button onclick="router.navigate('preview')" class="nav-link text-sm font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors" data-page="preview">Preview</button>
+                    <button onclick="router.navigate('settings')" class="nav-link text-sm font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors" data-page="settings">Settings</button>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                    </button>
+                    <button onclick="exportPortfolio()" class="hidden sm:flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Export</span>
+                    </button>
+                    <button onclick="toggleMobileMenu()" class="md:hidden p-2">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden glass border-t border-gray-200 dark:border-gray-800">
+            <div class="px-4 pt-2 pb-4 space-y-1">
+                <button onclick="router.navigate('home')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-gray-800">Builder</button>
+                <button onclick="router.navigate('templates')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-gray-800">Templates</button>
+                <button onclick="router.navigate('preview')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-gray-800">Preview</button>
+                <button onclick="router.navigate('settings')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-gray-800">Settings</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main id="app" class="pt-16 min-h-screen">
+        <!-- Pages will be injected here -->
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        <div class="glass px-6 py-3 rounded-lg shadow-lg flex items-center space-x-3">
+            <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
+            <span id="toast-message" class="text-sm font-medium">Action completed</span>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            currentPage: 'home',
+            darkMode: false,
+            portfolio: {
+                name: 'Alex Morgan',
+                title: 'Full Stack Developer',
+                bio: 'Passionate developer creating beautiful digital experiences with modern technologies.',
+                email: 'alex@example.com',
+                phone: '+1 (555) 123-4567',
+                location: 'San Francisco, CA',
+                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=face',
+                skills: [
+                    { name: 'JavaScript', level: 90 },
+                    { name: 'React', level: 85 },
+                    { name: 'Node.js', level: 80 },
+                    { name: 'Python', level: 75 },
+                    { name: 'Design', level: 70 },
+                    { name: 'DevOps', level: 65 }
+                ],
+                projects: [
+                    { title: 'E-Commerce Platform', category: 'Web App', image: 'https://images.unsplash.com/photo-1557821552-17105176677c?w=600&h=400&fit=crop' },
+                    { title: 'AI Dashboard', category: 'SaaS', image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop' },
+                    { title: 'Mobile Banking', category: 'Mobile', image: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=600&h=400&fit=crop' },
+                    { title: 'Social Network', category: 'Web App', image: 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&h=400&fit=crop' }
+                ],
+                experience: [
+                    { role: 'Senior Developer', company: 'Tech Corp', period: '2022 - Present', description: 'Leading frontend team and architecting scalable solutions.' },
+                    { role: 'Full Stack Dev', company: 'Startup Inc', period: '2020 - 2022', description: 'Built core product features and optimized performance.' },
+                    { role: 'Junior Dev', company: 'Agency Co', period: '2018 - 2020', description: 'Developed client websites and learned modern frameworks.' }
+                ],
+                social: {
+                    github: 'github.com/alex',
+                    linkedin: 'linkedin.com/in/alex',
+                    twitter: 'twitter.com/alex'
+                }
+            },
+            selectedTemplate: 'modern'
+        };
+
+        // Router
+        const router = {
+            navigate(page) {
+                state.currentPage = page;
+                this.render();
+                window.scrollTo(0, 0);
+                this.updateNav();
+            },
+            
+            render() {
+                const app = document.getElementById('app');
+                app.innerHTML = '';
+                app.className = 'pt-16 min-h-screen page-transition';
+                
+                switch(state.currentPage) {
+                    case 'home':
+                        app.innerHTML = this.getHomePage();
+                        this.initHomePage();
+                        break;
+                    case 'templates':
+                        app.innerHTML = this.getTemplatesPage();
+                        break;
+                    case 'preview':
+                        app.innerHTML = this.getPreviewPage();
+                        break;
+                    case 'settings':
+                        app.innerHTML = this.getSettingsPage();
+                        break;
+                }
+                lucide.createIcons();
+                this.observeSections();
+            },
+            
+            updateNav() {
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.toggle('text-blue-600', link.dataset.page === state.currentPage);
+                    link.classList.toggle('dark:text-blue-400', link.dataset.page === state.currentPage);
+                });
+            },
+            
+            observeSections() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                        }
+                    });
+                }, { threshold: 0.1 });
+                
+                document.querySelectorAll('.section-fade').forEach(section => {
+                    observer.observe(section);
+                });
+            },
+
+            getHomePage() {
+                return `
+                    <!-- Section 1: Hero -->
+                    <section class="relative min-h-screen flex items-center justify-center overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 opacity-50"></div>
+                        <div class="absolute inset-0">
+                            <div class="absolute top-20 left-10 w-72 h-72 bg-blue-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float"></div>
+                            <div class="absolute top-40 right-10 w-72 h-72 bg-purple-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style="animation-delay: 2s"></div>
+                            <div class="absolute bottom-20 left-1/2 w-72 h-72 bg-pink-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-float" style="animation-delay: 4s"></div>
+                        </div>
+                        
+                        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                            <div class="section-fade">
+                                <div class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700 mb-8 shadow-sm">
+                                    <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                                    <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Portfolio Builder v2.0</span>
+                                </div>
+                                <h1 class="text-5xl md:text-7xl font-bold font-serif mb-6 leading-tight">
+                                    Build Your <span class="gradient-text">Dream Portfolio</span><br>
+                                    In Minutes
+                                </h1>
+                                <p class="text-xl text-gray-600 dark:text-gray-400 mb-10 max-w-2xl mx-auto leading-relaxed">
+                                    Create stunning, responsive portfolios with our intuitive builder. No coding required—just drag, drop, and customize.
+                                </p>
+                                <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                                    <button onclick="scrollToBuilder()" class="px-8 py-4 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-all transform hover:scale-105 shadow-lg shadow-blue-500/30 flex items-center space-x-2">
+                                        <i data-lucide="edit-3" class="w-5 h-5"></i>
+                                        <span>Start Building</span>
+                                    </button>
+                                    <button onclick="router.navigate('templates')" class="px-8 py-4 bg-white dark:bg-gray-800 text-gray-900 dark:text-white rounded-xl font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-all border border-gray-200 dark:border-gray-700 flex items-center space-x-2">
+                                        <i data-lucide="layout" class="w-5 h-5"></i>
+                                        <span>View Templates</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-20 section-fade" style="transition-delay: 0.2s">
+                                <div class="relative mx-auto max-w-4xl">
+                                    <div class="glass rounded-2xl p-2 shadow-2xl transform rotate-1 hover:rotate-0 transition-transform duration-500">
+                                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&h=700&fit=crop" alt="Portfolio Preview" class="rounded-xl w-full object-cover h-[400px]">
+                                        <div class="absolute bottom-4 left-4 right-4 glass rounded-lg p-4 flex items-center justify-between">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600"></div>
+                                                <div>
+                                                    <p class="text-sm font-semibold">Alex Morgan</p>
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400">Full Stack Developer</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex space-x-2">
+                                                <div class="w-3 h-3 rounded-full bg-red-400"></div>
+                                                <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                                                <div class="w-3 h-3 rounded-full bg-green-400"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Section 2: Builder Canvas -->
+                    <section id="builder" class="py-24 bg-white dark:bg-gray-900 relative">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="section-fade text-center mb-16">
+                                <h2 class="text-4xl font-bold font-serif mb-4">Build Your Portfolio</h2>
+                                <p class="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">Customize every aspect of your portfolio. Changes reflect instantly in the preview.</p>
+                            </div>
+                            
+                            <div class="grid lg:grid-cols-3 gap-8 section-fade">
+                                <!-- Editor Panel -->
+                                <div class="lg:col-span-1 space-y-6">
+                                    <div class="glass rounded-2xl p-6 shadow-lg">
+                                        <h3 class="text-lg font-semibold mb-4 flex items-center space-x-2">
+                                            <i data-lucide="user" class="w-5 h-5 text-blue-500"></i>
+                                            <span>Personal Info</span>
+                                        </h3>
+                                        <div class="space-y-4">
+                                            <div>
+                                                <label class="block text-sm font-medium mb-1">Full Name</label>
+                                                <input type="text" id="input-name" value="${state.portfolio.name}" oninput="updatePortfolio('name', this.value)" class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium mb-1">Title</label>
+                                                <input type="text" id="input-title" value="${state.portfolio.title}" oninput="updatePortfolio('title', this.value)" class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium mb-1">Bio</label>
+                                                <textarea id="input-bio" oninput="updatePortfolio('bio', this.value)" rows="3" class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none">${state.portfolio.bio}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="glass rounded-2xl p-6 shadow-lg">
+                                        <h3 class="text-lg font-semibold mb-4 flex items-center space-x-2">
+                                            <i data-lucide="zap" class="w-5 h-5 text-yellow-500"></i>
+                                            <span>Skills</span>
+                                        </h3>
+                                        <div id="skills-editor" class="space-y-3">
+                                            ${state.portfolio.skills.map((skill, index) => `
+                                                <div class="flex items-center space-x-3">
+                                                    <input type="text" value="${skill.name}" oninput="updateSkill(${index}, 'name', this.value)" class="flex-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                                    <input type="range" value="${skill.level}" min="0" max="100" oninput="updateSkill(${index}, 'level', this.value)" class="w-24 accent-blue-500">
+                                                    <button onclick="removeSkill(${index})" class="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors">
+                                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                    </button>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                        <button onclick="addSkill()" class="mt-4 w-full py-2 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-500 hover:border-blue-500 hover:text-blue-500 transition-colors flex items-center justify-center space-x-2">
+                                            <i data-lucide="plus" class="w-4 h-4"></i>
+                                            <span>Add Skill</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Live Preview -->
+                                <div class="lg:col-span-2">
+                                    <div class="sticky top-24">
+                                        <div class="glass rounded-2xl p-1 shadow-2xl">
+                                            <div class="bg-white dark:bg-gray-900 rounded-xl overflow-hidden">
+                                                <div class="h-32 bg-gradient-to-r from-blue-600 to-purple-600 relative">
+                                                    <div class="absolute -bottom-12 left-8">
+                                                        <img id="preview-avatar" src="${state.portfolio.avatar}" class="w-24 h-24 rounded-full border-4 border-white dark:border-gray-900 object-cover shadow-lg">
+                                                    </div>
+                                                </div>
+                                                <div class="pt-16 px-8 pb-8">
+                                                    <h3 id="preview-name" class="text-2xl font-bold">${state.portfolio.name}</h3>
+                                                    <p id="preview-title" class="text-blue-600 dark:text-blue-400 font-medium">${state.portfolio.title}</p>
+                                                    <p id="preview-bio" class="mt-4 text-gray-600 dark:text-gray-400 leading-relaxed">${state.portfolio.bio}</p>
+                                                    
+                                                    <div class="mt-8">
+                                                        <h4 class="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-4">Skills</h4>
+                                                        <div id="preview-skills" class="space-y-3">
+                                                            ${state.portfolio.skills.map(skill => `
+                                                                <div>
+                                                                    <div class="flex justify-between mb-1">
+                                                                        <span class="text-sm font-medium">${skill.name}</span>
+                                                                        <span class="text-sm text-gray-500">${skill.level}%</span>
+                                                                    </div>
+                                                                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                                                        <div class="skill-bar bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full" style="width: ${skill.level}%"></div>
+                                                                    </div>
+                                                                </div>
+                                                            `).join('')}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Section 3: Projects -->
+                    <section class="py-24 bg-gray-50 dark:bg-gray-800">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="section-fade text-center mb-16">
+                                <h2 class="text-4xl font-bold font-serif mb-4">Featured Projects</h2>
+                                <p class="text-gray-600 dark:text-gray-400">Showcase your best work</p>
+                            </div>
+                            
+                            <div class="builder-grid section-fade">
+                                ${state.portfolio.projects.map((project, index) => `
+                                    <div class="project-card rounded-2xl overflow-hidden shadow-lg bg-white dark:bg-gray-900 group cursor-pointer" onclick="editProject(${index})">
+                                        <div class="relative h-64">
+                                            <img src="${project.image}" alt="${project.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                                            <div class="overlay">
+                                                <div class="text-white">
+                                                    <p class="text-sm font-medium text-blue-300 mb-1">${project.category}</p>
+                                                    <h3 class="text-xl font-bold">${project.title}</h3>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="p-6 flex justify-between items-center">
+                                            <div>
+                                                <h3 class="font-semibold text-lg">${project.title}</h3>
+                                                <p class="text-sm text-gray-500 dark:text-gray-400">${project.category}</p>
+                                            </div>
+                                            <button class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                                                <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            
+                            <div class="mt-12 text-center section-fade">
+                                <button onclick="addProject()" class="px-6 py-3 bg-white dark:bg-gray-900 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl font-medium text-gray-600 dark:text-gray-400 hover:border-blue-500 hover:text-blue-500 transition-all inline-flex items-center space-x-2">
+                                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                                    <span>Add New Project</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Section 4: Experience -->
+                    <section class="py-24 bg-white dark:bg-gray-900 relative overflow-hidden">
+                        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="section-fade text-center mb-16">
+                                <h2 class="text-4xl font-bold font-serif mb-4">Experience</h2>
+                                <p class="text-gray-600 dark:text-gray-400">Your professional journey</p>
+                            </div>
+                            
+                            <div class="relative section-fade">
+                                <div class="timeline-line"></div>
+                                <div class="space-y-12">
+                                    ${state.portfolio.experience.map((exp, index) => `
+                                        <div class="relative flex items-center ${index % 2 === 0 ? 'md:flex-row' : 'md:flex-row-reverse'} group">
+                                            <div class="hidden md:block w-5/12"></div>
+                                            <div class="absolute left-0 md:left-1/2 transform md:-translate-x-1/2 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 border-4 border-white dark:border-gray-900 shadow-lg z-10 flex items-center justify-center">
+                                                <div class="w-3 h-3 bg-white rounded-full"></div>
+                                            </div>
+                                            <div class="ml-12 md:ml-0 w-full md:w-5/12 ${index % 2 === 0 ? 'md:pr-12' : 'md:pl-12'}">
+                                                <div class="glass rounded-xl p-6 shadow-lg card-hover cursor-pointer" onclick="editExperience(${index})">
+                                                    <div class="flex items-center justify-between mb-2">
+                                                        <h3 class="text-lg font-bold">${exp.role}</h3>
+                                                        <span class="text-sm font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-3 py-1 rounded-full">${exp.period}</span>
+                                                    </div>
+                                                    <p class="text-gray-600 dark:text-gray-400 font-medium mb-2">${exp.company}</p>
+                                                    <p class="text-sm text-gray-500 dark:text-gray-400">${exp.description}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Section 5: Contact -->
+                    <section class="py-24 bg-gradient-to-br from-blue-600 to-purple-700 relative overflow-hidden">
+                        <div class="absolute inset-0 opacity-20">
+                            <div class="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'0.4\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')]"></div>
+                        </div>
+                        
+                        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div class="section-fade text-center mb-12">
+                                <h2 class="text-4xl font-bold font-serif text-white mb-4">Get In Touch</h2>
+                                <p class="text-blue-100 text-lg">Ready to start a project or just want to chat?</p>
+                            </div>
+                            
+                            <div class="glass bg-white/10 backdrop-blur-lg rounded-2xl p-8 section-fade border border-white/20">
+                                <form onsubmit="handleContactSubmit(event)" class="space-y-6">
+                                    <div class="grid md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-medium text-white mb-2">Name</label>
+                                            <input type="text" required class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-blue-200 focus:ring-2 focus:ring-white outline-none transition-all" placeholder="John Doe">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-white mb-2">Email</label>
+                                            <input type="email" required class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-blue-200 focus:ring-2 focus:ring-white outline-none transition-all" placeholder="john@example.com">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-white mb-2">Message</label>
+                                        <textarea required rows="4" class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-blue-200 focus:ring-2 focus:ring-white outline-none transition-all resize-none" placeholder="Tell me about your project..."></textarea>
+                                    </div>
+                                    <button type="submit" class="w-full py-4 bg-white text-blue-600 rounded-lg font-bold hover:bg-blue-50 transition-all transform hover:scale-[1.02] shadow-lg flex items-center justify-center space-x-2">
+                                        <i data-lucide="send" class="w-5 h-5"></i>
+                                        <span>Send Message</span>
+                                    </button>
+                                </form>
+                                
+                                <div class="mt-8 pt-8 border-t border-white/20 grid md:grid-cols-3 gap-6 text-center">
+                                    <div class="flex flex-col items-center space-y-2 text-blue-100">
+                                        <i data-lucide="mail" class="w-6 h-6"></i>
+                                        <span class="text-sm">${state.portfolio.email}</span>
+                                    </div>
+                                    <div class="flex flex-col items-center space-y-2 text-blue-100">
+                                        <i data-lucide="phone" class="w-6 h-6"></i>
+                                        <span class="text-sm">${state.portfolio.phone}</span>
+                                    </div>
+                                    <div class="flex flex-col items-center space-y-2 text-blue-100">
+                                        <i data-lucide="map-pin" class="w-6 h-6"></i>
+                                        <span class="text-sm">${state.portfolio.location}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Section 6: Stats -->
+                    <section class="py-24 bg-gray-50 dark:bg-gray-800">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 section-fade">
+                                <div class="text-center">
+                                    <div class="text-4xl md:text-5xl font-bold gradient-text mb-2" data-count="50">0</div>
+                                    <p class="text-gray-600 dark:text-gray-400 font-medium">Projects Completed</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-4xl md:text-5xl font-bold gradient-text mb-2" data-count="30">0</div>
+                                    <p class="text-gray-600 dark:text-gray-400 font-medium">Happy Clients</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-4xl md:text-5xl font-bold gradient-text mb-2" data-count="5">0</div>
+                                    <p class="text-gray-600 dark:text-gray-400 font-medium">Years Experience</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-4xl md:text-5xl font-bold gradient-text mb-2" data-count="12">0</div>
+                                    <p class="text-gray-600 dark:text-gray-400 font-medium">Awards Won</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Section 7: Footer -->
+                    <footer class="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 pt-16 pb-8">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="grid md:grid-cols-4 gap-12 mb-12">
+                                <div class="md:col-span-2">
+                                    <div class="flex items-center space-x-2 mb-4">
+                                        <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                                            <i data-lucide="layers" class="w-5 h-5 text-white"></i>
+                                        </div>
+                                        <span class="text-xl font-bold font-serif">Portfolia</span>
+                                    </div>
+                                    <p class="text-gray-600 dark:text-gray-400 mb-6 max-w-sm">Empowering creators to build stunning portfolios without writing a single line of code.</p>
+                                    <div class="flex space-x-4">
+                                        <a href="#" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-gray-600 dark:text-gray-400 hover:text-blue-600 transition-all">
+                                            <i data-lucide="github" class="w-5 h-5"></i>
+                                        </a>
+                                        <a href="#" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-gray-600 dark:text-gray-400 hover:text-blue-600 transition-all">
+                                            <i data-lucide="twitter" class="w-5 h-5"></i>
+                                        </a>
+                                        <a href="#" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-gray-600 dark:text-gray-400 hover:text-blue-600 transition-all">
+                                            <i data-lucide="linkedin" class="w-5 h-5"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold mb-4">Product</h4>
+                                    <ul class="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">Features</a></li>
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">Templates</a></li>
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">Pricing</a></li>
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">Changelog</a></li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold mb-4">Company</h4>
+                                    <ul class="space-y-3 text-sm text-gray-600 dark:text-gray-400">
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">About</a></li>
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">Blog</a></li>
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">Careers</a></li>
+                                        <li><a href="#" class="hover:text-blue-600 transition-colors">Contact</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="border-t border-gray-200 dark:border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                                <p class="text-sm text-gray-500 dark:text-gray-500"> 2026 Portfolia. All rights reserved.</p>
+                                <div class="flex space-x-6 text-sm text-gray-500 dark:text-gray-500">
+                                    <a href="#" class="hover:text-blue-600 transition-colors">Privacy</a>
+                                    <a href="#" class="hover:text-blue-600 transition-colors">Terms</a>
+                                    <a href="#" class="hover:text-blue-600 transition-colors">Cookies</a>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+                `;
+            },
+
+            getTemplatesPage() {
+                const templates = [
+                    { id: 'modern', name: 'Modern Dark', image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&h=400&fit=crop', description: 'Clean, minimal design with dark aesthetics' },
+                    { id: 'gradient', name: 'Gradient Flow', image: 'https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=600&h=400&fit=crop', description: 'Vibrant gradients and smooth transitions' },
+                    { id: 'classic', name: 'Classic Pro', image: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=600&h=400&fit=crop', description: 'Professional layout for corporate use' },
+                    { id: 'creative', name: 'Creative Burst', image: 'https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?w=600&h=400&fit=crop', description: 'Bold colors and dynamic compositions' }
+                ];
+                
+                return `
+                    <section class="py-24 bg-gray-50 dark:bg-gray-900 min-h-screen">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="text-center mb-16 section-fade">
+                                <h1 class="text-4xl md:text-5xl font-bold font-serif mb-4">Choose Your Template</h1>
+                                <p class="text-gray-600 dark:text-gray-400 text-lg max-w-2xl mx-auto">Select a starting point for your portfolio. You can customize every detail later.</p>
+                            </div>
+                            
+                            <div class="grid md:grid-cols-2 gap-8 section-fade">
+                                ${templates.map(template => `
+                                    <div class="group relative rounded-2xl overflow-hidden shadow-lg cursor-pointer ${state.selectedTemplate === template.id ? 'ring-4 ring-blue-500' : ''}" onclick="selectTemplate('${template.id}')">
+                                        <div class="aspect-video overflow-hidden">
+                                            <img src="${template.image}" alt="${template.name}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                                        </div>
+                                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+                                            <div>
+                                                <h3 class="text-white text-xl font-bold mb-1">${template.name}</h3>
+                                                <p class="text-gray-300 text-sm">${template.description}</p>
+                                            </div>
+                                        </div>
+                                        <div class="absolute top-4 right-4">
+                                            ${state.selectedTemplate === template.id ? `
+                                                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center shadow-lg">
+                                                    <i data-lucide="check" class="w-5 h-5 text-white"></i>
+                                                </div>
+                                            ` : ''}
+                                        </div>
+                                        <div class="p-6 bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 transition-colors">
+                                            <h3 class="font-bold text-lg mb-1">${template.name}</h3>
+                                            <p class="text-gray-600 dark:text-gray-400 text-sm">${template.description}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+
+            getPreviewPage() {
+                return `
+                    <section class="min-h-screen bg-gray-100 dark:bg-gray-950 py-8">
+                        <div class="max-w-6xl mx-auto px-4">
+                            <div class="flex justify-between items-center mb-8 section-fade">
+                                <h1 class="text-2xl font-bold">Live Preview</h1>
+                                <div class="flex space-x-3">
+                                    <button onclick="window.print()" class="px-4 py-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm text-sm font-medium hover:bg-gray-50 transition-colors flex items-center space-x-2">
+                                        <i data-lucide="printer" class="w-4 h-4"></i>
+                                        <span>Print</span>
+                                    </button>
+                                    <button onclick="exportPortfolio()" class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow-sm text-sm font-medium hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                                        <i data-lucide="download" class="w-4 h-4"></i>
+                                        <span>Export HTML</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden section-fade">
+                                <iframe id="preview-frame" class="w-full h-[800px] border-0" sandbox="allow-same-origin"></iframe>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+
+            getSettingsPage() {
+                return `
+                    <section class="py-24 bg-gray-50 dark:bg-gray-900 min-h-screen">
+                        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div class="section-fade mb-12">
+                                <h1 class="text-4xl font-bold font-serif mb-4">Settings</h1>
+                                <p class="text-gray-600 dark:text-gray-400">Manage your portfolio preferences and account settings.</p>
+                            </div>
+                            
+                            <div class="space-y-6 section-fade">
+                                <div class="glass rounded-2xl p-6 shadow-lg">
+                                    <h3 class="text-lg font-semibold mb-6 flex items-center space-x-2">
+                                        <i data-lucide="palette" class="w-5 h-5 text-purple-500"></i>
+                                        <span>Appearance</span>
+                                    </h3>
+                                    <div class="space-y-4">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="font-medium">Dark Mode</p>
+                                                <p class="text-sm text-gray-500 dark:text-gray-400">Toggle between light and dark themes</p>
+                                            </div>
+                                            <button onclick="toggleDarkMode()" class="relative inline-flex h-6 w-11 items-center rounded-full ${state.darkMode ? 'bg-blue-600' : 'bg-gray-200'} transition-colors">
+                                                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${state.darkMode ? 'translate-x-6' : 'translate-x-1'}"></span>
+                                            </button>
+                                        </div>
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="font-medium">Animations</p>
+                                                <p class="text-sm text-gray-500 dark:text-gray-400">Enable page transitions and effects</p>
+                                            </div>
+                                            <button class="relative inline-flex h-6 w-11 items-center rounded-full bg-blue-600 transition-colors">
+                                                <span class="inline-block h-4 w-4 transform rounded-full bg-white translate-x-6"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="glass rounded-2xl p-6 shadow-lg">
+                                    <h3 class="text-lg font-semibold mb-6 flex items-center space-x-2">
+                                        <i data-lucide="globe" class="w-5 h-5 text-blue-500"></i>
+                                        <span>SEO & Sharing</span>
+                                    </h3>
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium mb-1">Site Title</label>
+                                            <input type="text" value="${state.portfolio.name} - Portfolio" class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-1">Meta Description</label>
+                                            <textarea rows="2" class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none resize-none">Full Stack Developer specializing in modern web technologies and creative solutions.</textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="glass rounded-2xl p-6 shadow-lg border-red-200 dark:border-red-900/50">
+                                    <h3 class="text-lg font-semibold mb-4 flex items-center space-x-2 text-red-600 dark:text-red-400">
+                                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                                        <span>Danger Zone</span>
+                                    </h3>
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium">Reset Portfolio</p>
+                                            <p class="text-sm text-gray-500 dark:text-gray-400">Clear all data and start fresh</p>
+                                        </div>
+                                        <button onclick="resetPortfolio()" class="px-4 py-2 border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-sm font-medium">
+                                            Reset All
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            },
+            
+            initHomePage() {
+                // Animate skill bars
+                setTimeout(() => {
+                    document.querySelectorAll('.skill-bar').forEach(bar => {
+                        const width = bar.style.width;
+                        bar.style.width = '0';
+                        setTimeout(() => bar.style.width = width, 100);
+                    });
+                }, 500);
+                
+                // Animate counters
+                const counters = document.querySelectorAll('[data-count]');
+                counters.forEach(counter => {
+                    const target = parseInt(counter.dataset.count);
+                    const duration = 2000;
+                    const step = target / (duration / 16);
+                    let current = 0;
+                    
+                    const timer = setInterval(() => {
+                        current += step;
+                        if (current >= target) {
+                            counter.textContent = target + '+';
+                            clearInterval(timer);
+                        } else {
+                            counter.textContent = Math.floor(current);
+                        }
+                    }, 16);
+                });
+            }
+        };
+
+        // Actions
+        function toggleDarkMode() {
+            state.darkMode = !state.darkMode;
+            document.documentElement.classList.toggle('dark');
+            router.render();
+        }
+
+        function scrollToBuilder() {
+            document.getElementById('builder').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        function updatePortfolio(key, value) {
+            state.portfolio[key] = value;
+            document.getElementById(`preview-${key}`).textContent = value;
+        }
+
+        function updateSkill(index, field, value) {
+            state.portfolio.skills[index][field] = field === 'level' ? parseInt(value) : value;
+            router.render();
+        }
+
+        function addSkill() {
+            state.portfolio.skills.push({ name: 'New Skill', level: 50 });
+            router.render();
+        }
+
+        function removeSkill(index) {
+            state.portfolio.skills.splice(index, 1);
+            router.render();
+        }
+
+        function selectTemplate(id) {
+            state.selectedTemplate = id;
+            showToast('Template selected!');
+            router.render();
+        }
+
+        function editProject(index) {
+            showToast('Project editor coming soon!');
+        }
+
+        function addProject() {
+            showToast('Add project feature coming soon!');
+        }
+
+        function editExperience(index) {
+            showToast('Experience editor coming soon!');
+        }
+
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            showToast('Message sent successfully!');
+            e.target.reset();
+        }
+
+        function resetPortfolio() {
+            if (confirm('Are you sure? This will reset all your data.')) {
+                showToast('Portfolio reset!');
+                setTimeout(() => location.reload(), 1000);
+            }
+        }
+
+        function exportPortfolio() {
+            const html = generateExportHTML();
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'portfolio.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Portfolio exported!');
+        }
+
+        function generateExportHTML() {
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${state.portfolio.name} - Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>body{font-family:'Inter',sans-serif}</style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+    <div class="max-w-4xl mx-auto px-4 py-12">
+        <header class="text-center mb-12">
+            <img src="${state.portfolio.avatar}" class="w-32 h-32 rounded-full mx-auto mb-4 object-cover">
+            <h1 class="text-4xl font-bold mb-2">${state.portfolio.name}</h1>
+            <p class="text-xl text-blue-600">${state.portfolio.title}</p>
+            <p class="mt-4 text-gray-600 max-w-lg mx-auto">${state.portfolio.bio}</p>
+        </header>
+        <section class="mb-12">
+            <h2 class="text-2xl font-bold mb-6">Skills</h2>
+            <div class="space-y-4">
+                ${state.portfolio.skills.map(s => `
+                    <div>
+                        <div class="flex justify-between mb-1"><span>${s.name}</span><span>${s.level}%</span></div>
+                        <div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-blue-600 h-2 rounded-full" style="width:${s.level}%"></div></div>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+        <section class="mb-12">
+            <h2 class="text-2xl font-bold mb-6">Projects</h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                ${state.portfolio.projects.map(p => `
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                        <img src="${p.image}" class="w-full h-48 object-cover">
+                        <div class="p-4"><h3 class="font-bold">${p.title}</h3><p class="text-gray-500 text-sm">${p.category}</p></div>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+        <section>
+            <h2 class="text-2xl font-bold mb-6">Experience</h2>
+            <div class="space-y-6">
+                ${state.portfolio.experience.map(e => `
+                    <div class="border-l-4 border-blue-600 pl-4">
+                        <h3 class="font-bold">${e.role}</h3>
+                        <p class="text-blue-600">${e.company} | ${e.period}</p>
+                        <p class="text-gray-600 mt-1">${e.description}</p>
+                    </div>
+                `).join('')}
+            </div>
+        </section>
+        <footer class="mt-12 pt-8 border-t text-center text-gray-500">
+            <p>Contact: ${state.portfolio.email} | ${state.portfolio.phone}</p>
+            <p class="mt-2"> ${new Date().getFullYear()} ${state.portfolio.name}</p>
+        </footer>
+    </div>
+</body>
+</html>`;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Custom cursor
+        document.addEventListener('mousemove', (e) => {
+            const cursor = document.getElementById('cursor');
+            if (cursor) {
+                cursor.style.left = e.clientX - 10 + 'px';
+                cursor.style.top = e.clientY - 10 + 'px';
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check system dark mode preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                state.darkMode = true;
+                document.documentElement.classList.add('dark');
+            }
+            
+            router.navigate('home');
+            
+            // Navbar scroll effect
+            window.addEventListener('scroll', () => {
+                const nav = document.getElementById('navbar');
+                if (window.scrollY > 50) {
+                    nav.classList.add('shadow-md');
+                } else {
+                    nav.classList.remove('shadow-md');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
